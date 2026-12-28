@@ -1,6 +1,6 @@
 # Case study: lowering zaif's effective cost without changing its behavior
 
-[中文小结](#中文小结) · [zaif PR #12](https://github.com/chy3xyz/zaif/pull/12) · [earlier cache experiment](zaif-cache-ab.md)
+[中文小结](#中文小结) · [zaif PR #12 (merged at `98cdf65`)](https://github.com/chy3xyz/zaif/pull/12) · [earlier cache experiment](zaif-cache-ab.md)
 
 Earlier work showed that `zaif` already has the fewest turns and the fewest output
 tokens in the seven-tool baseline, so the remaining cost gap against `pi` is
