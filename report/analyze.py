@@ -87,9 +87,19 @@ def main():
             "median_requests": median([r["requests"] for r in tr]),
         }
 
+    # Cached prompt tokens are billed at a discount on real APIs (e.g. 0.1x on
+    # Anthropic, 0.5x on OpenAI). Report both full-price and cache-weighted
+    # effective cost so the ranking does not conflate prefix size with work done.
+    for t in TOOLS:
+        d = by_tool[t]
+        d["effective_cost_01"] = round(d["uncached_input"] + 0.1 * d["cached_tokens"] + d["sum_output"], 1)
+        d["effective_cost_05"] = round(d["uncached_input"] + 0.5 * d["cached_tokens"] + d["sum_output"], 1)
+
     base = by_tool["zaif"]["tokens_per_passed_task"] or 1
+    eff_min = min((by_tool[t]["effective_cost_01"] for t in TOOLS), default=0) or 1
     for t in TOOLS:
         by_tool[t]["vs_zaif"] = round(by_tool[t]["tokens_per_passed_task"] / base, 2)
+        by_tool[t]["effective_vs_min_01"] = round(by_tool[t]["effective_cost_01"] / eff_min, 2)
 
     (out / "summary.json").write_text(json.dumps(by_tool, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -123,6 +133,8 @@ def main():
             f"<td>{d['output_ratio']:.1f}%</td>"
             f"<td>{d['cache_hit_rate']:.1f}%</td>"
             f"<td>{fmt(d['uncached_input'])}</td>"
+            f"<td>{fmt(d['effective_cost_01'])}</td>"
+            f"<td>{fmt(d['effective_cost_05'])}</td>"
             f"<td>{d['vs_zaif']:.2f}x</td>"
             f"<td>{d['median_duration_ms']/1000:.1f}s</td></tr>"
         )
@@ -133,6 +145,13 @@ def main():
         f'<div class="bar-track"><div class="bar-fill" style="width:{100*by_tool[t]["tokens_per_passed_task"]/max_v:.1f}%"></div></div>'
         f'<span class="bar-val">{fmt(by_tool[t]["tokens_per_passed_task"])}</span></div>'
         for t in TOOLS
+    )
+    max_eff = max(d["effective_cost_01"] for d in by_tool.values()) or 1
+    eff_bars = "".join(
+        f'<div class="bar-row"><span class="bar-label">{t}</span>'
+        f'<div class="bar-track"><div class="bar-fill" style="width:{100*by_tool[t]["effective_cost_01"]/max_eff:.1f}%;background:#10b981"></div></div>'
+        f'<span class="bar-val">{fmt(by_tool[t]["effective_cost_01"])}</span></div>'
+        for t in sorted(TOOLS, key=lambda x: by_tool[x]["effective_cost_01"])
     )
 
     html = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -154,10 +173,12 @@ tr:last-child td{{border-bottom:none}}
 </style></head><body><div class="wrap">
 <h1>HarnessLedger · Token 效率对照报告 · {a.run_id}</h1>
 <div class="sub">智能体框架 Token 效率基准：量一量 AI 编码智能体把 Token 花在了哪儿（Harness 开销 × 轮次，而非模型输出）<br>统一模型 Qwen4-35B-A3B（Splash 本地 · 127.0.0.1:8080）· reasoning_effort=low · 6 任务 × 3 次重复 · 计量代理逐请求统计</div>
-<h2>总览：每通过任务的 Token 消耗（越低越好）</h2>
+<h2>总览：每通过任务的 Token 消耗（全额 prompt_tokens，越低越好）</h2>
 {bars}
+<h2>缓存折算有效成本（uncached + 0.1×cached + output，越低越好）</h2>
+{eff_bars}
 <h2>工具维度汇总</h2>
-<table><thead><tr><th>工具</th><th>通过率</th><th>T0 固定输入</th><th>T0 工具数</th><th>单任务输入中位数</th><th>单任务输出中位数</th><th>单任务总 Token 中位数</th><th>Token/通过任务</th><th>有效输出比</th><th>缓存命中率</th><th>非缓存输入</th><th>相对 zaif</th><th>耗时中位数</th></tr></thead>
+<table><thead><tr><th>工具</th><th>通过率</th><th>T0 固定输入</th><th>T0 工具数</th><th>单任务输入中位数</th><th>单任务输出中位数</th><th>单任务总 Token 中位数</th><th>Token/通过任务</th><th>有效输出比</th><th>缓存命中率</th><th>非缓存输入</th><th>有效成本 α=0.1</th><th>有效成本 α=0.5</th><th>相对 zaif</th><th>耗时中位数</th></tr></thead>
 <tbody>{''.join(tool_rows)}</tbody></table>
 <h2>各任务总 Token 中位数</h2>
 <table><thead><tr><th>任务</th>{''.join(f'<th>{t}</th>' for t in TOOLS)}</tr></thead>
@@ -165,7 +186,8 @@ tr:last-child td{{border-bottom:none}}
 <div class="note">
 说明：所有数值来自本地计量代理的 upstream usage，非各工具自报口径；固定输入（T0）包含各自 system prompt 与工具定义。
 opencode 与 dsh 的辅助请求（标题生成等）已计入其真实总消耗。upstream 的 prompt_tokens 含 cached_tokens，
-因此「非缓存输入」才是每轮真正新增的上下文计算；zaif 总 Token 最低，而 pi 的非缓存输入最少（稳定前缀带来更高缓存命中）。
+因此「非缓存输入」才是每轮真正新增的上下文计算；全额排序反映「上下文吞吐」，有效成本则按缓存读取折扣折算（α=0.1 参考 Anthropic，α=0.5 参考 OpenAI，均为示意系数而非本地模型实际定价）。
+zaif 全额 Token 最低，而 pi 的有效成本与非缓存输入均最低（稳定前缀带来更高缓存命中）。
 思考 tokens、逐次请求明细见 summary.json / detail.csv。
 </div>
 </div></body></html>"""
@@ -174,7 +196,8 @@ opencode 与 dsh 的辅助请求（标题生成等）已计入其真实总消耗
     for t in TOOLS:
         d = by_tool[t]
         print(f"{t:9s} pass={d['pass_rate']:5.1f}% base_in={d['baseline_input']:8.0f} "
-              f"tok/passed={d['tokens_per_passed_task']:9.0f} vs_zaif={d['vs_zaif']:.2f}x")
+              f"tok/passed={d['tokens_per_passed_task']:9.0f} eff01={d['effective_cost_01']:9.0f} "
+              f"eff_vs_min={d['effective_vs_min_01']:.2f}x vs_zaif={d['vs_zaif']:.2f}x")
 
 
 if __name__ == "__main__":

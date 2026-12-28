@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from protocol_bridge import (
     anthropic_to_chat, chat_to_anthropic, responses_to_chat, chat_to_responses,
 )
+from tool_policy import apply as apply_tool_policy
 
 ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM_HOST = os.environ.get("BENCH_UPSTREAM_HOST", "127.0.0.1")
@@ -111,7 +112,8 @@ class Handler(BaseHTTPRequestHandler):
             body["model"] = FORCE_MODEL
         if FORCE_REASONING and "reasoning_effort" not in body:
             body["reasoning_effort"] = FORCE_REASONING
-        return body
+        policy = active_context().get("tool_policy", "")
+        return apply_tool_policy(body, policy)
 
     def _call_upstream(self, body, models_only=False):
         out = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else b""
@@ -168,6 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             "request_model": chat_req.get("model"),
             "messages": len(msgs),
             "tools": len(chat_req.get("tools") or []),
+            "tool_policy": active_context().get("tool_policy", ""),
             "system_chars": system_chars,
             "prompt_chars": len(raw),
             "usage": usage or {},

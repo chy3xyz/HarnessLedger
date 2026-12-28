@@ -21,7 +21,10 @@
     "requests": 52,
     "median_duration_ms": 2412.0,
     "median_requests": 3.0,
-    "vs_zaif": 1.0
+    "effective_cost_01": 37415.2,
+    "effective_cost_05": 56052.0,
+    "vs_zaif": 1.0,
+    "effective_vs_min_01": 1.17
   },
   "pi": {
     "runs": 18,
@@ -45,7 +48,10 @@
     "requests": 80,
     "median_duration_ms": 2402.0,
     "median_requests": 5.0,
-    "vs_zaif": 2.11
+    "effective_cost_01": 31992.0,
+    "effective_cost_05": 92280.0,
+    "vs_zaif": 2.11,
+    "effective_vs_min_01": 1.0
   },
   "opencode": {
     "runs": 18,
@@ -69,7 +75,10 @@
     "requests": 103,
     "median_duration_ms": 3532.0,
     "median_requests": 6.5,
-    "vs_zaif": 7.71
+    "effective_cost_01": 81855.0,
+    "effective_cost_05": 317503.0,
+    "vs_zaif": 7.71,
+    "effective_vs_min_01": 2.56
   },
   "dsh": {
     "runs": 18,
@@ -93,7 +102,10 @@
     "requests": 124,
     "median_duration_ms": 5744.0,
     "median_requests": 8.5,
-    "vs_zaif": 12.33
+    "effective_cost_01": 159200.2,
+    "effective_cost_05": 523373.0,
+    "vs_zaif": 12.33,
+    "effective_vs_min_01": 4.98
   },
   "codebuddy": {
     "runs": 18,
@@ -117,7 +129,10 @@
     "requests": 79,
     "median_duration_ms": 8500.0,
     "median_requests": 5.0,
-    "vs_zaif": 23.93
+    "effective_cost_01": 259673.0,
+    "effective_cost_05": 988185.0,
+    "vs_zaif": 23.93,
+    "effective_vs_min_01": 8.12
   },
   "claude-code": {
     "runs": 18,
@@ -141,7 +156,10 @@
     "requests": 80,
     "median_duration_ms": 3027.5,
     "median_requests": 5.0,
-    "vs_zaif": 1.89
+    "effective_cost_01": 38238.6,
+    "effective_cost_05": 87749.0,
+    "vs_zaif": 1.89,
+    "effective_vs_min_01": 1.2
   },
   "codex": {
     "runs": 18,
@@ -165,6 +183,9 @@
     "requests": 59,
     "median_duration_ms": 2418.0,
     "median_requests": 4.0,
-    "vs_zaif": 4.02
+    "effective_cost_01": 51544.2,
+    "effective_cost_05": 170341.0,
+    "vs_zaif": 4.02,
+    "effective_vs_min_01": 1.61
   }
 }

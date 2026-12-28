@@ -33,6 +33,7 @@ def main():
     p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--timeout", type=int, default=420)
     p.add_argument("--resume", action="store_true", help="skip already completed cells")
+    p.add_argument("--tool-policy", default="", help="proxy-side A/B policy (e.g. codebuddy-core4, strip-memory)")
     a = p.parse_args()
 
     run_dir = ROOT / "results" / a.run_id
@@ -75,6 +76,7 @@ def main():
                 tag = f"{tool}_{task}_{rep}"
                 (ROOT / "state" / "active.json").write_text(json.dumps({
                     "run_id": a.run_id, "tool": tool, "task_id": task, "repeat": rep,
+                    "tool_policy": a.tool_policy,
                 }), encoding="utf-8")
                 out = run_dir / "stdout" / f"{tag}.txt"
                 t0 = time.time()
@@ -104,6 +106,7 @@ def main():
                 passed = ver.returncode == 0
                 rec = {
                     "run_id": a.run_id, "tool": tool, "task": task, "repeat": rep,
+                    "tool_policy": a.tool_policy,
                     "exit_code": exit_code, "duration_ms": meta.get("duration_ms", int((time.time() - t0) * 1000)),
                     "passed": passed, "verify": ver.stdout.strip(),
                     "adapter_err": "" if exit_code == 0 else adapter_err,
