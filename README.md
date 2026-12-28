@@ -1,6 +1,6 @@
 # HarnessLedger
 
-**Your coding agent may spend up to 12× more tokens on its own harness than on your task.**
+**Your coding agent may spend up to 15× more tokens on its own harness than on your task.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
@@ -11,7 +11,7 @@ HarnessLedger is a reproducible, neutral token-efficiency benchmark for AI codin
 
 ![HarnessLedger results](docs/results.svg)
 
-> **TL;DR** — Across 6 tasks × 3 repeats (90 runs, 100% pass), output tokens were nearly identical (8.0k–11.2k per agent). The 13× spread in total tokens came almost entirely from **harness input overhead × request turns**: `zaif` starts with 949 input tokens and 1 tool; `codebuddy` starts with 22,968 and 23 tools.
+> **TL;DR** — Across 6 tasks × 3 repeats (90 runs, 100% pass), output tokens were nearly identical (6.4k–11.4k per agent). The 15.4× spread in total tokens came almost entirely from **harness input overhead × request turns**: `zaif` starts with 985 input tokens and 1 tool; `codebuddy` starts with 22,968 and 23 tools.
 
 ---
 
@@ -19,18 +19,18 @@ HarnessLedger is a reproducible, neutral token-efficiency benchmark for AI codin
 
 | Agent | Tokens / passed task | vs zaif | T0 fixed input | Tools (T0) | Cache hit | **Uncached input** | Median latency |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **zaif** | **7,941** | **1.00×** | **949** | **1** | 73.9% | 34,911 | 3.31s |
-| pi | 9,249 | 1.16× | 1,482 | 4 | 93.2% | **10,816** | 2.86s |
-| opencode | 31,231 | 3.93× | 6,922 | 6 | 95.1% | 27,321 | 3.90s |
-| dsh | 56,573 | 7.12× | 8,485 | 13 | 93.5% | 65,118 | 6.09s |
-| codebuddy | 102,893 | 12.96× | 22,968 | 23 | 94.2% | 106,737 | 6.77s |
+| **zaif** | **7,023** | **1.00×** | **985** | **1** | 68.6% | 37,259 | 5.01s |
+| pi | 8,210 | 1.17× | 1,482 | 4 | 94.2% | **8,145** | 4.26s |
+| opencode | 30,539 | 4.35× | 6,922 | 6 | 97.2% | 15,061 | 6.67s |
+| dsh | 58,676 | 8.36× | 8,442 | 13 | 94.1% | 61,309 | 9.78s |
+| codebuddy | 108,060 | 15.39× | 22,968 | 23 | 96.6% | 66,040 | 13.09s |
 
-*Measured on `Qwen4-35B-A3B` (local, `reasoning_effort=low`), 6 tasks × 3 repeats, 447 metered requests, after zaif PRs #7/#8/#9. Full data: [`docs/baseline/summary.json`](docs/baseline/summary.json), [`docs/baseline/detail.csv`](docs/baseline/detail.csv); the pre-optimization run is archived in [`docs/baseline-initial/`](docs/baseline-initial/).*
+*Measured on `Qwen4-35B-A3B` (local, `reasoning_effort=low`), 6 tasks × 3 repeats, 445 metered requests, after zaif PRs #7/#8/#9/#10/#11. Latency reflects host load during this run and is not comparable across runs; token counts are. Full data: [`docs/baseline/summary.json`](docs/baseline/summary.json), [`docs/baseline/detail.csv`](docs/baseline/detail.csv); the pre-optimization run is archived in [`docs/baseline-initial/`](docs/baseline-initial/).*
 
 ### Three findings worth caring about
 
 1. **Harness overhead is a recurring tax, not a one-time cost.** System prompts and tool schemas are re-sent on every turn. A 23k-token preamble × 5 turns adds ~115k input tokens before the model writes a line of code.
-2. **Total tokens lie when cache hits are high.** Cache hit rates were 73.9%–95.1%. Looking at **uncached input** instead, `pi` is the most economical (10,816) because its prefix stays stable; `zaif` has the lowest cold-start cost but its per-session paths and self-managed transcript change the prefix more often.
+2. **Total tokens lie when cache hits are high.** Cache hit rates were 68.6%–97.2%. Looking at **uncached input** instead, `pi` is the most economical (8,145) because its prefix stays stable; `zaif` has the lowest cold-start cost but its per-session paths and self-managed transcript change the prefix more often.
 3. **Minimalism has a real trade-off.** `zaif`'s single `bash -lc` tool wins on short, precise edits, but needs more turns on multi-file refactors. There is no free lunch — which is exactly why you should measure.
 
 ---
@@ -158,8 +158,8 @@ The fixture repo (`fixtures/repo`) is a tiny, self-contained Python package with
 export BENCH_MODEL=Qwen4-35B-A3B
 export BENCH_REASONING_EFFORT=low
 python3 proxy/metrics_proxy.py
-python3 runner/bench.py --run-id post-opt --repeats 3 --timeout 240
-python3 report/analyze.py --run-id post-opt
+python3 runner/bench.py --run-id post-edit --repeats 3 --timeout 240
+python3 report/analyze.py --run-id post-edit
 ```
 
 All 90 runs passed. `docs/baseline/` contains the archived `summary.json` and `detail.csv` from that run; `docs/baseline-initial/` holds the pre-optimization baseline.
@@ -215,6 +215,8 @@ HarnessLedger/
 - [Why we did not change zaif's default compaction](docs/zaif-p1-ab.md) — long-session and 40 KB-output stress tests show the compression threshold never triggers; a documented negative result with the new `runner/long_session.py`.
 - [Does zaif's cross-session memory save tokens?](docs/zaif-memory-ab.md) — facet-shared memory + command registry cut a new-session transfer from 7,486 to 2,262 tokens (**3.31×**) and improved convention adherence from 0/3 to 3/3.
 - [Prompt caching in zaif: one shipped fix, one rejected experiment](docs/zaif-cache-ab.md) — [PR #9](https://github.com/chy3xyz/zaif/pull/9) enables Anthropic `cache_control`; making the system prompt session-invariant hit the prefix cache (+13,248 cached tokens / 18 tasks) but increased total tokens **43–57%** via model behaviour drift, so it was rejected.
+- [Making zaif's shell contract explicit](docs/zaif-cwd-ab.md) — [PR #10](https://github.com/chy3xyz/zaif/pull/10) removed 100% of redundant `cd /abs/workdir` prefixes (77/118 → 0/118); a crossed A/B showed −31.2%, with an independent full rerun showing the deterministic part is smaller and the rest is model variance.
+- [Eliminating silent BSD `sed` failures](docs/zaif-edit-ab.md) — [PR #11](https://github.com/chy3xyz/zaif/pull/11) adds one portability hint; `sed -i` went to zero and zaif dropped **17.4%** in an independent 90/90 rerun (8,502 → 7,023 tokens / passed task).
 
 ## Contributing
 
