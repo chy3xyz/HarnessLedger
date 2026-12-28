@@ -147,7 +147,7 @@ We deliberately **did not open upstream cost PRs** for either lever. During the
 audit of `src/bash_tool.zig` we did find and fix an unrelated, deterministic
 correctness bug: byte-exact head/tail truncation could split multi-byte UTF-8
 characters and emit invalid UTF-8 into request JSON
-([zaif PR #14](https://github.com/chy3xyz/zaif/pull/14)).
+([zaif PR #14](https://github.com/chy3xyz/zaif/pull/14), **merged** into `main` as `e459973`).
 
 ## Reproduce
 
