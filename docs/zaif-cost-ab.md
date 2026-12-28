@@ -150,3 +150,37 @@ zaif 的轮数与输出已是全场最低，继续降本的关键在每格首轮
 - **P0-2**（采纳）：`{workdir}`、`{transcript_path}`、`Directory: {memory_dir}` 不再进入 system prompt，改由 bash 环境变量 `ZAIF_TRANSCRIPT` / `ZAIF_MEMORY_DIR` 提供；用户消息保持干净，避免重演此前「路径进用户消息导致 +43%/+56.8%」的覆辙。
 
 交叉 A/B 共 10 组 180 次运行全部通过：P0-2 把有效成本 α=0.1 从 36,999 降到 29,569（**−20.1%**），首轮未缓存输入 −46.5%，T0 固定输入 997 → 808，输出与轮数无退化。剩余缓存漂移来自命令注册表的新增命令名；为了保留产品语义没有进一步移除。
+
+
+---
+
+## Post-merge seven-tool validation (`seven-tools-v2`)
+
+After PR #12 merged into zaif `main` (`98cdf65`), we rebuilt a clean ReleaseSafe binary and reran the full seven-tool benchmark (6 tasks × 3 repeats = 126 cells, run ID `seven-tools-v2`). The previous `docs/baseline/` was archived to `docs/baseline-pre-pr12/`.
+
+| Metric (zaif) | Previous `seven-tools` (pre-PR #12) | New `seven-tools-v2` (`98cdf65`) | Change (cross-run, indicative) |
+|---|---:|---:|---:|
+| Pass rate | 18/18 | **18/18** | — |
+| T0 input tokens | 989 | **808** | −18.3% |
+| Tokens / passed task | 4,408 | **4,112** | −6.7% |
+| Uncached input (18 tasks) | 27,944 | **13,092** | −53.1% |
+| Cache hit rate | 62.5% | **81.0%** | +18.5 pp |
+| Effective cost α=0.1 | 37,415 (1.17× pi) | **23,825 (rank #1, pi = 1.21× zaif)** | −36.3% |
+| Requests | 52 | 55 | +3 (path variance) |
+| Output tokens | 4,812 | 5,155 | +7.1% |
+
+Within the same `seven-tools-v2` run, `zaif` now ranks **#1 on both** raw tokens per passed task (4,112) and cache-weighted effective cost α=0.1 (23,825; `pi` 28,941, `Claude Code` 35,453). `pi` still has the lowest uncached input (8,806). Total spread `codebuddy / zaif` is 26.66× raw (109,648 vs 4,112) and 12.62× effective (`codebuddy` 300,649 vs `zaif` 23,825).
+
+Behavioural checks on `zaif` in `seven-tools-v2`:
+- Redundant `cd /abs/...` commands: **0** (PR #10 behaviour retained).
+- `sed -i` appeared 4 times (3 initial T3 attempts with BSD-incompatible `\b`). Each initial attempt chained `grep` in the same command, which immediately showed `PRECISION` was still present and short-circuited `&& pytest`; the model switched to plain `s/PRECISION/.../` on the next turn. T3 passed 3/3 — the hint plus verification feedback converted a silent failure into a self-correcting turn rather than an unrecoverable error. The earlier `post-edit` run had 0 `sed -i` attempts, so prompt-hint adherence itself still has model variance.
+- Cross-session `system_chars` variation comes from the shared `ZAIF_AI_DIR` accumulating registry entries and memory files *between* sessions; within a single `-p` session `task.zig` holds `system_prompt` fixed.
+
+Reproduce:
+
+```bash
+cd /Users/nx3/ws_xfinal/zaif && git checkout 98cdf65 && zig build -Doptimize=ReleaseSafe
+cd /path/to/HarnessLedger
+ZAIF_BIN=/Users/nx3/ws_xfinal/zaif/zig-out/bin/zaif python3 runner/bench.py --run-id seven-tools-v2 --repeats 3 --timeout 300
+python3 report/analyze.py --run-id seven-tools-v2
+```

@@ -187,7 +187,7 @@ tr:last-child td{{border-bottom:none}}
 说明：所有数值来自本地计量代理的 upstream usage，非各工具自报口径；固定输入（T0）包含各自 system prompt 与工具定义。
 opencode 与 dsh 的辅助请求（标题生成等）已计入其真实总消耗。upstream 的 prompt_tokens 含 cached_tokens，
 因此「非缓存输入」才是每轮真正新增的上下文计算；全额排序反映「上下文吞吐」，有效成本则按缓存读取折扣折算（α=0.1 参考 Anthropic，α=0.5 参考 OpenAI，均为示意系数而非本地模型实际定价）。
-zaif 全额 Token 最低，而 pi 的有效成本与非缓存输入均最低（稳定前缀带来更高缓存命中）。
+全额排序反映「固定前缀 × 轮数」的上下文吞吐，有效成本排序反映缓存折扣后的综合开销，二者最优者可能不同（见上方两张排行）。
 思考 tokens、逐次请求明细见 summary.json / detail.csv。
 </div>
 </div></body></html>"""
