@@ -227,6 +227,7 @@ HarnessLedger/
 
 - [多文件工程任务 T6–T8：专用工具何时回本？](docs/engineering-tasks.md) — 13 模块 `shopkit` overlay；有效成本第一变为 pi，跨文件重命名 T6 上 Claude Code/pi 比 zaif 省约 35% Token，dsh 通过率降至 8/9。
 - [从提示词建议到工具侧确定性回执：BSD `sed` 提示](docs/zaif-sed-hint-ab.md) — [PR #13](https://github.com/chy3xyz/zaif/pull/13)（已合并）仅在 macOS `sed`+`\b` 时在工具结果中追加提示：19/19 触发，T3 bash 次数 −13.4%、有效成本 −24.9%，通过率维持 19/19。
+- [为什么收紧 zaif 的 bash 输出体积反而更贵（负结果 A/B）](docs/zaif-context-volume-ab.md) — 将 `tool_output_max_chars` 降到 4,000 / 2,500 字符使有效成本 α=0.1 反升 **18.6% / 18.3%**（缓存读便宜、重读轮贵）；切片阅读提示两个区组方向不一致，两条降本路线均未提 PR。
 - [codebuddy 为何高达 23.9×：工具定义与记忆注入 A/B 拆解](docs/codebuddy-tool-ab.md) — 23 个工具 schema 占固定开销 16,528 / 22,719 Token（72.8%）；裁到 4 个工具总消耗 −58.7% 且 18/18 通过，剥离含路径的记忆提醒后非缓存输入 −71.2%。
 - [纳入 Claude Code 与 Codex CLI：协议桥与公平性边界](docs/protocol-bridges.md) — 两种原生协议如何转译到同一上游记账口径，且不模拟智能体行为。
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。

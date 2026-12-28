@@ -10,7 +10,7 @@ from common import PROXY, MODEL, API_KEY, parse_args, base_env, execute, prompt_
 args = parse_args()
 ai_dir = Path(args.state) / "zaif" / "ai"
 ai_dir.mkdir(parents=True, exist_ok=True)
-(ai_dir / "config.json").write_text(json.dumps({
+cfg = {
     "provider": "openai-chat",
     "model": MODEL,
     "api_base": PROXY,
@@ -19,7 +19,12 @@ ai_dir.mkdir(parents=True, exist_ok=True)
     "sandbox": "off",
     "tool_profile": "auto",
     "guard_instructions": False,
-}, indent=2), encoding="utf-8")
+}
+if os.environ.get("ZAIF_TOOL_MAX_CHARS"):
+    cfg["tool_output_max_chars"] = int(os.environ["ZAIF_TOOL_MAX_CHARS"])
+if os.environ.get("ZAIF_INSTRUCTION") is not None and os.environ.get("ZAIF_INSTRUCTION") != "":
+    cfg["instruction"] = os.environ["ZAIF_INSTRUCTION"]
+(ai_dir / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
 env = base_env(args.state, {"ZAIF_AI_DIR": str(ai_dir)})
 zaif = (
