@@ -10,7 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLS = os.environ.get("BENCH_TOOLS", "zaif,pi,opencode,dsh,codebuddy").split(",")
+TOOLS = os.environ.get("BENCH_TOOLS", "zaif,pi,opencode,dsh,codebuddy,claude-code,codex").split(",")
 TASKS = os.environ.get("BENCH_TASKS", "T0,T1,T2,T3,T4,T5").split(",")
 
 

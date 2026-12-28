@@ -16,4 +16,4 @@ jobs:
         run: python3 -m compileall -q adapters proxy runner report tasks scripts
       - name: Verify baseline data is well-formed
         run: |
-          python3 -c "import json; d=json.load(open('docs/baseline/summary.json')); assert len(d)==5; print('baseline ok:', list(d))"
+          python3 -c "import json; d=json.load(open('docs/baseline/summary.json')); assert len(d)==7; print('baseline ok:', list(d))"

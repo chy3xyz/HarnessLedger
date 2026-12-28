@@ -12,10 +12,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = {
     "zaif": "zaif_adapter.py",
+    "pi": "pi_adapter.py",
     "opencode": "opencode_adapter.py",
     "dsh": "dsh_adapter.py",
     "codebuddy": "codebuddy_adapter.py",
-    "pi": "pi_adapter.py",
+    "claude-code": "claude_code_adapter.py",
+    "codex": "codex_adapter.py",
 }
 TASKS = ["T0", "T1", "T2", "T3", "T4", "T5"]
 

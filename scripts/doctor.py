@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PROXY = os.environ.get("BENCH_PROXY", "http://127.0.0.1:8787/v1").rstrip("/")
 UPSTREAM_HOST = os.environ.get("BENCH_UPSTREAM_HOST", "127.0.0.1")
 UPSTREAM_PORT = os.environ.get("BENCH_UPSTREAM_PORT", "8080")
-TOOLS = ["zaif", "pi", "opencode", "dsh", "codebuddy"]
+TOOLS = ["zaif", "pi", "opencode", "dsh", "codebuddy", "claude-code", "codex"]
+BIN_NAMES = {"claude-code": "claude"}
 
 
 def check(label, ok, hint=""):
@@ -26,7 +27,8 @@ def main():
     print("HarnessLedger preflight\n")
 
     for tool in TOOLS:
-        found = bool(os.environ.get("ZAIF_BIN") and tool == "zaif") or shutil.which(tool) is not None
+        bin_name = BIN_NAMES.get(tool, tool)
+        found = bool(os.environ.get("ZAIF_BIN") and tool == "zaif") or shutil.which(bin_name) is not None
         if tool == "zaif" and not found:
             found = (ROOT / "bin" / "zaif").exists()
         ok &= check(f"agent: {tool}", found, "" if found else "not in PATH (see README Install section)")

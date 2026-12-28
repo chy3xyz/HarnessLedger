@@ -1,40 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" width="920" height="360" role="img" aria-label="HarnessLedger tokens per passed task comparison">
-  <rect width="920" height="360" fill="#ffffff" rx="12"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" role="img" aria-label="HarnessLedger tokens per passed task comparison across seven agents">
+  <rect width="920" height="440" fill="#ffffff" rx="12"/>
   <text x="36" y="44" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="20" font-weight="700" fill="#0f172a">Tokens per passed task</text>
-  <text x="36" y="68" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="12.5" fill="#64748b">Lower is better · Qwen4-35B-A3B · 6 tasks × 3 repeats · 100% pass · neutral metering proxy · post-PR #7–#11</text>
+  <text x="36" y="68" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="12.5" fill="#64748b">Lower is better · Qwen4-35B-A3B · 6 tasks × 3 repeats · 126 runs, 100% pass · neutral metering proxy</text>
 
   <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="14">
     <!-- zaif -->
-    <text x="36" y="116" font-weight="700" fill="#0f172a">zaif</text>
-    <rect x="150" y="101" width="38" height="22" rx="4" fill="#0ea5e9"/>
-    <text x="200" y="116" fill="#334155" font-weight="600">7,023</text>
-    <text x="272" y="116" fill="#64748b" font-size="12">1.00× baseline · 985 T0 input · 1 tool</text>
+    <text x="36" y="112" font-weight="700" fill="#0f172a">zaif</text>
+    <rect x="150" y="97" width="23" height="22" rx="4" fill="#0ea5e9"/>
+    <text x="185" y="112" fill="#334155" font-weight="600">4,408</text>
+    <text x="256" y="112" fill="#64748b" font-size="12">1.00× baseline · 989 T0 input · 1 tool</text>
+
+    <!-- claude-code -->
+    <text x="36" y="154" font-weight="600" fill="#0f172a">Claude Code</text>
+    <rect x="150" y="139" width="44" height="22" rx="4" fill="#d97706"/>
+    <text x="206" y="154" fill="#334155" font-weight="600">8,313</text>
+    <text x="276" y="154" fill="#64748b" font-size="12">1.89× · Messages bridge</text>
 
     <!-- pi -->
-    <text x="36" y="158" font-weight="600" fill="#0f172a">pi</text>
-    <rect x="150" y="143" width="45" height="22" rx="4" fill="#10b981"/>
-    <text x="207" y="158" fill="#334155" font-weight="600">8,210</text>
-    <text x="272" y="158" fill="#64748b" font-size="12">1.17×</text>
+    <text x="36" y="196" font-weight="600" fill="#0f172a">pi</text>
+    <rect x="150" y="181" width="49" height="22" rx="4" fill="#10b981"/>
+    <text x="211" y="196" fill="#334155" font-weight="600">9,313</text>
+    <text x="281" y="196" fill="#64748b" font-size="12">2.11×</text>
+
+    <!-- codex -->
+    <text x="36" y="238" font-weight="600" fill="#0f172a">Codex</text>
+    <rect x="150" y="223" width="94" height="22" rx="4" fill="#6366f1"/>
+    <text x="256" y="238" fill="#334155" font-weight="600">17,713</text>
+    <text x="326" y="238" fill="#64748b" font-size="12">4.02× · Responses bridge</text>
 
     <!-- opencode -->
-    <text x="36" y="200" font-weight="600" fill="#0f172a">opencode</text>
-    <rect x="150" y="185" width="166" height="22" rx="4" fill="#f59e0b"/>
-    <text x="328" y="200" fill="#334155" font-weight="600">30,539</text>
-    <text x="396" y="200" fill="#64748b" font-size="12">4.35×</text>
+    <text x="36" y="280" font-weight="600" fill="#0f172a">opencode</text>
+    <rect x="150" y="265" width="181" height="22" rx="4" fill="#f59e0b"/>
+    <text x="343" y="280" fill="#334155" font-weight="600">34,004</text>
+    <text x="413" y="280" fill="#64748b" font-size="12">7.71×</text>
 
     <!-- dsh -->
-    <text x="36" y="242" font-weight="600" fill="#0f172a">dsh</text>
-    <rect x="150" y="227" width="319" height="22" rx="4" fill="#f97316"/>
-    <text x="481" y="242" fill="#334155" font-weight="600">58,676</text>
-    <text x="551" y="242" fill="#64748b" font-size="12">8.36×</text>
+    <text x="36" y="322" font-weight="600" fill="#0f172a">dsh</text>
+    <rect x="150" y="307" width="289" height="22" rx="4" fill="#f97316"/>
+    <text x="451" y="322" fill="#334155" font-weight="600">54,366</text>
+    <text x="521" y="322" fill="#64748b" font-size="12">12.33×</text>
 
     <!-- codebuddy -->
-    <text x="36" y="284" font-weight="600" fill="#0f172a">codebuddy</text>
-    <rect x="150" y="269" width="560" height="22" rx="4" fill="#ef4444"/>
-    <text x="722" y="284" fill="#334155" font-weight="600">108,060</text>
-    <text x="796" y="284" fill="#64748b" font-size="12">15.39×</text>
+    <text x="36" y="364" font-weight="600" fill="#0f172a">codebuddy</text>
+    <rect x="150" y="349" width="560" height="22" rx="4" fill="#ef4444"/>
+    <text x="722" y="364" fill="#334155" font-weight="600">105,490</text>
+    <text x="798" y="364" fill="#64748b" font-size="12">23.93×</text>
   </g>
 
-  <line x1="36" y1="312" x2="884" y2="312" stroke="#e2e8f0" stroke-width="1"/>
-  <text x="36" y="336" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="11.5" fill="#64748b">Output tokens are comparable (6.4k–11.4k). The gap is harness input overhead × turns, not model verbosity.</text>
+  <line x1="36" y1="394" x2="884" y2="394" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="36" y="418" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="11.5" fill="#64748b">Output tokens 4.3k–11.3k. The 23.9× gap is harness input overhead × turns, not model verbosity.</text>
 </svg>

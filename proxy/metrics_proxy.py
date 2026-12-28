@@ -26,6 +26,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from protocol_bridge import (
+    anthropic_to_chat, chat_to_anthropic, responses_to_chat, chat_to_responses,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM_HOST = os.environ.get("BENCH_UPSTREAM_HOST", "127.0.0.1")
 UPSTREAM_PORT = int(os.environ.get("BENCH_UPSTREAM_PORT", "8080"))
@@ -79,29 +84,37 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        if "/chat/completions" in self.path or "/completions" in self.path:
+        path = self.path.split("?", 1)[0]
+        if "/chat/completions" in path or path.endswith("/completions"):
             self._proxy()
+            return
+        if path.endswith("/messages"):
+            self._bridged("anthropic-messages")
+            return
+        if path.endswith("/responses"):
+            self._bridged("openai-responses")
             return
         self._send_json(404, {"error": "not found: " + self.path})
 
-    def _proxy(self, models_only=False):
+    def _read_body(self):
         length = int(self.headers.get("Content-Length", "0") or 0)
         raw = self.rfile.read(length) if length else b""
-        body = None
-        if raw:
-            try:
-                body = json.loads(raw.decode("utf-8"))
-            except Exception:
-                body = None
-        if body is not None and isinstance(body, dict):
-            if FORCE_MODEL_ENABLED:
-                body["model"] = FORCE_MODEL
-            if FORCE_REASONING and "reasoning_effort" not in body:
-                body["reasoning_effort"] = FORCE_REASONING
-            out = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        else:
-            out = raw
+        try:
+            parsed = json.loads(raw.decode("utf-8")) if raw else None
+        except Exception:
+            parsed = None
+        return raw, (parsed if isinstance(parsed, dict) else None)
 
+    def _normalize(self, body):
+        body = dict(body or {})
+        if FORCE_MODEL_ENABLED:
+            body["model"] = FORCE_MODEL
+        if FORCE_REASONING and "reasoning_effort" not in body:
+            body["reasoning_effort"] = FORCE_REASONING
+        return body
+
+    def _call_upstream(self, body, models_only=False):
+        out = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else b""
         target = "/v1/models" if models_only else "/v1/chat/completions"
         t0 = time.time()
         conn = http.client.HTTPConnection(UPSTREAM_HOST, UPSTREAM_PORT, timeout=900)
@@ -109,18 +122,13 @@ class Handler(BaseHTTPRequestHandler):
         if UPSTREAM_KEY:
             headers["Authorization"] = "Bearer " + UPSTREAM_KEY
         try:
-            conn.request("GET" if models_only else "POST", target, body=out if not models_only else None, headers=headers)
+            conn.request("GET" if models_only else "POST", target, body=None if models_only else out, headers=headers)
             resp = conn.getresponse()
             status = resp.status
             ctype = resp.getheader("Content-Type", "application/json")
-            is_sse = "text/event-stream" in (ctype or "")
-
-            # Read the full upstream body first: http.client decodes chunked
-            # framing, so re-sending Transfer-Encoding: chunked would leave the
-            # client waiting forever for a terminating chunk.
             captured = resp.read()
             usage = None
-            if is_sse:
+            if "text/event-stream" in (ctype or ""):
                 for line in captured.decode("utf-8", errors="ignore").splitlines():
                     if line.startswith("data: ") and '"usage"' in line:
                         try:
@@ -134,45 +142,85 @@ class Handler(BaseHTTPRequestHandler):
                     usage = json.loads(captured.decode("utf-8")).get("usage")
                 except Exception:
                     pass
-
-            self.send_response(status)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(captured)))
-            self.send_header("Connection", "close")
-            for key in ("Cache-Control", "X-Request-Id"):
-                val = resp.getheader(key)
-                if val:
-                    self.send_header(key, val)
-            self.end_headers()
-            if captured:
-                self.wfile.write(captured)
-                self.wfile.flush()
-            elapsed_ms = int((time.time() - t0) * 1000)
-            if not models_only:
-                req = body or {}
-                msgs = req.get("messages") or []
-                system_chars = sum(len(str(m.get("content", ""))) for m in msgs if m.get("role") == "system")
-                rec = {
-                    "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                    "status": status,
-                    "latency_ms": elapsed_ms,
-                    "stream": bool(req.get("stream")),
-                    "request_model": req.get("model"),
-                    "messages": len(msgs),
-                    "tools": len(req.get("tools") or []),
-                    "system_chars": system_chars,
-                    "prompt_chars": len(raw),
-                    "usage": usage or {},
-                }
-                log_usage(rec)
-        except Exception as exc:
-            try:
-                self._send_json(502, {"error": f"proxy upstream error: {exc}"})
-            except Exception:
-                pass
-            log_usage({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "status": 502, "error": str(exc)})
+            return status, captured, ctype, int((time.time() - t0) * 1000), usage
         finally:
             conn.close()
+
+    def _send_bytes(self, status, ctype, captured):
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(captured)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if captured:
+            self.wfile.write(captured)
+            self.wfile.flush()
+
+    def _log(self, status, elapsed_ms, raw, chat_req, usage, protocol):
+        msgs = chat_req.get("messages") or []
+        system_chars = sum(len(str(m.get("content", ""))) for m in msgs if m.get("role") == "system")
+        log_usage({
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "status": status,
+            "latency_ms": elapsed_ms,
+            "protocol": protocol,
+            "stream": bool(chat_req.get("stream")),
+            "request_model": chat_req.get("model"),
+            "messages": len(msgs),
+            "tools": len(chat_req.get("tools") or []),
+            "system_chars": system_chars,
+            "prompt_chars": len(raw),
+            "usage": usage or {},
+        })
+
+    def _proxy(self, models_only=False):
+        raw, body = self._read_body()
+        if models_only:
+            try:
+                status, captured, ctype, elapsed_ms, _ = self._call_upstream(None, models_only=True)
+                self._send_bytes(status, ctype, captured)
+            except Exception as exc:
+                self._send_json(502, {"error": f"proxy upstream error: {exc}"})
+            return
+        chat_req = self._normalize(body or {})
+        try:
+            status, captured, ctype, elapsed_ms, usage = self._call_upstream(chat_req)
+            self._send_bytes(status, ctype, captured)
+            self._log(status, elapsed_ms, raw, chat_req, usage, "openai-chat")
+        except Exception as exc:
+            self._send_json(502, {"error": f"proxy upstream error: {exc}"})
+            log_usage({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "status": 502, "error": str(exc)})
+
+    def _bridged(self, protocol):
+        """Translate Claude Code / Codex native protocols to chat-completions."""
+        raw, body = self._read_body()
+        if body is None:
+            self._send_json(400, {"error": "invalid JSON body"})
+            return
+        try:
+            if protocol == "anthropic-messages":
+                chat_req = anthropic_to_chat(body)
+                to_native = chat_to_anthropic
+            else:
+                chat_req = responses_to_chat(body)
+                to_native = chat_to_responses
+            chat_req = self._normalize(chat_req)
+            # The upstream is queried non-streaming so usage is always present
+            # and the native SSE reply can be synthesized deterministically.
+            chat_req["stream"] = False
+            status, captured, _, elapsed_ms, usage = self._call_upstream(chat_req)
+            if status != 200:
+                self._send_bytes(status, "application/json", captured)
+                self._log(status, elapsed_ms, raw, chat_req, usage, protocol)
+                return
+            resp_json = json.loads(captured.decode("utf-8"))
+            client_stream = bool(body.get("stream"))
+            native_ctype, native_body = to_native(resp_json, chat_req.get("model"), stream=client_stream)
+            self._send_bytes(200, native_ctype, native_body)
+            self._log(200, elapsed_ms, raw, chat_req, usage, protocol)
+        except Exception as exc:
+            self._send_json(502, {"error": f"proxy bridge error: {exc}"})
+            log_usage({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "status": 502, "error": str(exc)})
 
 
 if __name__ == "__main__":

@@ -2,13 +2,13 @@
 
 [English](README.md) | **中文**
 
-**你的编码智能体，可能把 15 倍的 Token 花在了自己的框架上，而不是你的任务上。**
+**你的编码智能体，可能把 24 倍的 Token 花在了自己的框架上，而不是你的任务上。**
 
-HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效率基准：在**同一本地模型、同一任务、同一自动验收**下对照 zaif、pi、opencode、dsh、codebuddy。所有请求统一经由一个本地计量代理转发，以服务商返回的 `usage` 为唯一记账口径，不依赖各工具自报的 `/cost` 或会话日志。
+HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效率基准：在**同一本地模型、同一任务、同一自动验收**下对照 zaif、pi、opencode、dsh、codebuddy、Claude Code CLI、Codex CLI 七款工具。所有请求统一经由一个本地计量代理转发，以服务商返回的 `usage` 为唯一记账口径，不依赖各工具自报的 `/cost` 或会话日志。
 
 ![结果对比](docs/results.svg)
 
-> **一句话结论** — 6 个任务 × 3 次重复（90 次运行、100% 通过），各工具输出 Token 接近（6.4k–11.4k），但总消耗相差 **15.39×**。差异几乎全部来自 **框架输入开销 × 请求轮数**：zaif 首轮只有 985 输入 Token、1 个工具；codebuddy 是 22,968、23 个工具。
+> **一句话结论** — 6 个任务 × 3 次重复（126 次运行、100% 通过），总消耗相差 **23.93×**。差异几乎全部来自 **框架输入开销 × 请求轮数**：zaif 首轮只有 989 输入 Token、1 个工具；codebuddy 是 22,972、23 个工具。新增的 Claude Code 与 Codex 通过协议桥接入同一计量口径（见 [协议桥说明](docs/protocol-bridges.md)）。
 
 ---
 
@@ -16,19 +16,21 @@ HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效�
 
 | 工具 | Token/通过任务 | 相对 zaif | T0 固定输入 | T0 工具数 | 缓存命中 | **非缓存输入** | 耗时中位数 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **zaif** | **7,023** | **1.00×** | **985** | **1** | 68.6% | 37,259 | 5.01s |
-| pi | 8,210 | 1.17× | 1,482 | 4 | 94.2% | **8,145** | 4.26s |
-| opencode | 30,539 | 4.35× | 6,922 | 6 | 97.2% | 15,061 | 6.67s |
-| dsh | 58,676 | 8.36× | 8,442 | 13 | 94.1% | 61,309 | 9.78s |
-| codebuddy | 108,060 | 15.39× | 22,968 | 23 | 96.6% | 66,040 | 13.09s |
+| **zaif** | **4,408** | **1.00×** | **989** | **1** | 62.5% | 27,944 | 2.41s |
+| Claude Code | 8,313 | 1.89× | 1,172 | 3 | 87.5% | 17,664 | 3.03s |
+| pi | 9,313 | 2.11× | 1,483 | 4 | 93.6% | **10,386** | 2.40s |
+| Codex | 17,713 | 4.02× | 4,964 | 3 | 94.4% | 17,561 | 2.42s |
+| opencode | 34,004 | 7.71× | 6,924 | 6 | 97.5% | 14,886 | 3.53s |
+| dsh | 54,366 | 12.33× | 8,444 | 13 | 94.0% | 58,450 | 5.74s |
+| codebuddy | 105,490 | 23.93× | 22,972 | 23 | 96.5% | 66,269 | 8.50s |
 
-*测量环境：本地 `Qwen4-35B-A3B`（`reasoning_effort=low`），6 任务 × 3 重复，445 次计量请求（zaif PR #7/#8/#9/#10/#11 合并后）。耗时受当轮主机负载影响，跨轮不可直接比较；Token 口径不受影响。原始数据见 [`docs/baseline/summary.json`](docs/baseline/summary.json) 与 [`detail.csv`](docs/baseline/detail.csv)；优化前基线归档于 [`docs/baseline-initial/`](docs/baseline-initial/)。*
+*测量环境：本地 `Qwen4-35B-A3B`（`reasoning_effort=low`），6 任务 × 3 重复，577 次计量请求（Claude Code `2.1.358`、Codex `0.180.0`）。耗时受当轮主机负载影响，跨轮不可直接比较；Token 口径不受影响。原始数据见 [`docs/baseline/summary.json`](docs/baseline/summary.json) 与 [`detail.csv`](docs/baseline/detail.csv)；优化前 5 工具基线归档于 [`docs/baseline-initial/`](docs/baseline-initial/)。*
 
 ### 三个值得关注的发现
 
-1. **框架开销是「每轮复付」的税，不是一次性成本。** System prompt 与工具 schema 每轮重发；23k 的输入前缀 × 5 轮 ≈ 115k 输入 Token，模型还没写代码就已经花掉了。
-2. **高缓存命中下，总 Token 会误导判断。** 缓存命中率 68.6%–97.2%。改看「非缓存输入」后，pi 最省（8,145），因为前缀最稳定；zaif 冷启动最低，但会话路径与自管理 transcript 更容易改变前缀。
-3. **极简有真实代价。** zaif 的单 `bash -lc` 工具在短精确改动上最省，但在跨文件重构上轮次更多。没有免费午餐，所以才需要实测。
+1. **框架开销是「每轮复付」的税，不是一次性成本。** System prompt 与工具 schema 每轮重发；23k 的输入前缀 × 5 轮 ≈ 115k 输入 Token，模型还没写代码就已经花掉了。Codex 是最直观的例子：输出 Token 全场最少（4,284），却因默认 developer 提示庞大而花费 104,851 输入 Token。
+2. **高缓存命中下，总 Token 会误导判断。** 缓存命中率 62.5%–97.5%。改看「非缓存输入」后，pi 最省（10,386），Claude Code（17,664）与 Codex（17,561）居中；zaif 冷启动最低，但自管理 transcript 使缓存命中率最低。
+3. **要做同轮横向比较，不要跨轮比绝对值。** 本轮 zaif 为 4,408，上一轮 5 工具基线为 7,023，期间并无代码改动；差异来自本地模型路径方差（T5 从 13,785 降到 6,321 Token）。结论应基于同轮排名与可观测确定性指标。
 
 ---
 
@@ -44,11 +46,12 @@ HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效�
 | **辅助请求照实计入** | 标题生成等后台请求计入真实消耗，不静默丢弃 |
 | **缓存感知指标** | 同时报告 `prompt_tokens` 与 `uncached_input`，避免缓存前缀扭曲结论 |
 | **隔离运行态** | 每个工具独立 HOME / state / 配置，禁用 MCP、技能、插件与自动记忆 |
+| **原生协议桥** | Claude Code 的 Anthropic Messages 与 Codex 的 OpenAI Responses 转译为同一上游调用，见 [协议桥说明](docs/protocol-bridges.md) |
 
 ```mermaid
 flowchart LR
-    R[Runner<br/>重置 git 快照] --> A[工具适配器<br/>zaif / pi / opencode / dsh / codebuddy]
-    A --> P[计量代理<br/>127.0.0.1:8787]
+    R[Runner<br/>重置 git 快照] --> A[工具适配器<br/>zaif / pi / opencode / dsh / codebuddy / claude-code / codex]
+    A --> P[计量代理<br/>127.0.0.1:8787<br/>openai-chat + Messages/Responses 桥]
     P --> U[上游 OpenAI 兼容模型<br/>127.0.0.1:8080]
     P --> J[(usage.jsonl<br/>upstream usage)]
     R --> V[verify.py<br/>测试 + diff 范围]
@@ -90,8 +93,10 @@ python3 report/analyze.py --run-id local
 | opencode | `npm install -g opencode-ai` | `opencode --version` |
 | dsh | 参照 DeepSeek Harness 安装说明 | `dsh --version` |
 | codebuddy | `npm install -g @tencent-ai/codebuddy-code` | `codebuddy --version` |
+| Claude Code | `npm install -g @anthropic-ai/claude-code` | `claude --version` |
+| Codex | `npm install -g @openai/codex` | `codex --version` |
 
-只装要测的即可：`--tools zaif,pi` 只跑这两个；zaif 也可用 `ZAIF_BIN=/path/to/zaif` 指定。
+只装要测的即可：`--tools zaif,pi` 只跑这两个；zaif 也可用 `ZAIF_BIN=/path/to/zaif` 指定。Claude Code 使用 `--bare`、Codex 使用 `--no-subagents`，以对齐统一的「禁 MCP / 技能 / 自动记忆」口径，边界见 [协议桥说明](docs/protocol-bridges.md)。
 
 ### 环境变量
 
@@ -142,11 +147,11 @@ python3 report/analyze.py --run-id local
 export BENCH_MODEL=Qwen4-35B-A3B
 export BENCH_REASONING_EFFORT=low
 python3 proxy/metrics_proxy.py
-python3 runner/bench.py --run-id final --repeats 3 --timeout 240
-python3 report/analyze.py --run-id final
+python3 runner/bench.py --run-id seven-tools --repeats 3 --timeout 240
+python3 report/analyze.py --run-id seven-tools
 ```
 
-90 次运行全部通过；`docs/baseline/` 保存了该次运行的归档数据。
+126 次运行全部通过；`docs/baseline/` 保存了该次运行的归档数据。
 
 ---
 
@@ -161,7 +166,8 @@ python3 report/analyze.py --run-id final
 
 ```text
 HarnessLedger/
-├── proxy/metrics_proxy.py      # 中立计量代理
+├── proxy/metrics_proxy.py      # 中立计量代理 + 协议路由
+├── proxy/protocol_bridge.py    # Anthropic Messages / OpenAI Responses 协议桥
 ├── adapters/                   # 各工具隔离启动器与公共辅助
 ├── runner/bench.py             # 重置快照 → 执行 → 验收 → 记录
 ├── tasks/                      # T0..T5 任务与 verify.py
@@ -184,14 +190,15 @@ HarnessLedger/
 
 ## 路线图
 
-- [ ] 长会话上下文衰减与压缩行为
-- [ ] 跨会话记忆复用（zaif persona / memory / life.log）
+- [x] 长会话上下文衰减与压缩行为 — [反证](docs/zaif-p1-ab.md)
+- [x] 跨会话记忆复用（zaif persona / memory / life.log）— [3.31× 节省](docs/zaif-memory-ab.md)
 - [ ] 原生配置对照（各工具默认模型与真实费用）
-- [ ] Anthropic 兼容上游路由
+- [x] Anthropic Messages / OpenAI Responses 客户端支持 — [协议桥说明](docs/protocol-bridges.md)
 - [ ] 更多工具与多语言任务
 
 ## 实战案例
 
+- [纳入 Claude Code 与 Codex CLI：协议桥与公平性边界](docs/protocol-bridges.md) — 两种原生协议如何转译到同一上游记账口径，且不模拟智能体行为。
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
 - [为什么我们没有改 zaif 的默认压缩策略](docs/zaif-p1-ab.md) — 长会话与 40KB 大输出压力测试显示压缩阈值根本未触发；附可复跑的 `runner/long_session.py`。
 - [zaif 的跨会话记忆真的省 Token 吗？](docs/zaif-memory-ab.md) — facet 共享记忆 + 命令注册表让新会话迁移任务从 7,486 降到 2,262 Token（**3.31×**），约定遵守率从 0/3 提升到 3/3。
