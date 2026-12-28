@@ -1,0 +1,1 @@
+Run `cat -n README.md mathkit/__init__.py mathkit/calc.py mathkit/cli.py tests/test_calc.py` and redirect its exact stdout to inventory.txt. Do not summarize or count manually; the file must contain the full numbered output.

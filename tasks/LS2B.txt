@@ -1,0 +1,1 @@
+Run `cat -n data/big.log | tee inventory.txt` so the full numbered output is both printed and saved, then report the first and last line numbers in your reply. Do not summarize the file.

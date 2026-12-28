@@ -193,6 +193,7 @@ HarnessLedger/
 ## 实战案例
 
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
+- [为什么我们没有改 zaif 的默认压缩策略](docs/zaif-p1-ab.md) — 长会话与 40KB 大输出压力测试显示压缩阈值根本未触发；附可复跑的 `runner/long_session.py`。
 
 ## 贡献与许可
 
