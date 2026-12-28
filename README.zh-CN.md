@@ -194,6 +194,7 @@ HarnessLedger/
 
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
 - [为什么我们没有改 zaif 的默认压缩策略](docs/zaif-p1-ab.md) — 长会话与 40KB 大输出压力测试显示压缩阈值根本未触发；附可复跑的 `runner/long_session.py`。
+- [zaif 的跨会话记忆真的省 Token 吗？](docs/zaif-memory-ab.md) — facet 共享记忆 + 命令注册表让新会话迁移任务从 7,486 降到 2,262 Token（**3.31×**），约定遵守率从 0/3 提升到 3/3。
 
 ## 贡献与许可
 
