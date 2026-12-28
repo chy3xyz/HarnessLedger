@@ -1,40 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" width="920" height="360" role="img" aria-label="HarnessLedger tokens per passed task comparison">
   <rect width="920" height="360" fill="#ffffff" rx="12"/>
   <text x="36" y="44" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="20" font-weight="700" fill="#0f172a">Tokens per passed task</text>
-  <text x="36" y="68" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="12.5" fill="#64748b">Lower is better · Qwen4-35B-A3B · 6 tasks × 3 repeats · 100% pass · neutral metering proxy</text>
+  <text x="36" y="68" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="12.5" fill="#64748b">Lower is better · Qwen4-35B-A3B · 6 tasks × 3 repeats · 100% pass · neutral metering proxy · post-PR baseline</text>
 
   <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="14">
-    <!-- pi -->
-    <text x="36" y="116" font-weight="600" fill="#0f172a">pi</text>
-    <rect x="150" y="101" width="44" height="22" rx="4" fill="#10b981"/>
-    <text x="206" y="116" fill="#334155" font-weight="600">8,554</text>
-    <text x="272" y="116" fill="#64748b" font-size="12">0.98× vs zaif</text>
-
     <!-- zaif -->
-    <text x="36" y="158" font-weight="700" fill="#0f172a">zaif</text>
-    <rect x="150" y="143" width="45" height="22" rx="4" fill="#0ea5e9"/>
-    <text x="207" y="158" fill="#334155" font-weight="600">8,721</text>
-    <text x="272" y="158" fill="#64748b" font-size="12">1.00× baseline · 978 T0 input · 1 tool</text>
+    <text x="36" y="116" font-weight="700" fill="#0f172a">zaif</text>
+    <rect x="150" y="101" width="43" height="22" rx="4" fill="#0ea5e9"/>
+    <text x="205" y="116" fill="#334155" font-weight="600">7,941</text>
+    <text x="272" y="116" fill="#64748b" font-size="12">1.00× baseline · 949 T0 input · 1 tool</text>
+
+    <!-- pi -->
+    <text x="36" y="158" font-weight="600" fill="#0f172a">pi</text>
+    <rect x="150" y="143" width="50" height="22" rx="4" fill="#10b981"/>
+    <text x="212" y="158" fill="#334155" font-weight="600">9,249</text>
+    <text x="272" y="158" fill="#64748b" font-size="12">1.16×</text>
 
     <!-- opencode -->
     <text x="36" y="200" font-weight="600" fill="#0f172a">opencode</text>
-    <rect x="150" y="185" width="165" height="22" rx="4" fill="#f59e0b"/>
-    <text x="327" y="200" fill="#334155" font-weight="600">32,146</text>
-    <text x="400" y="200" fill="#64748b" font-size="12">3.69×</text>
+    <rect x="150" y="185" width="170" height="22" rx="4" fill="#f59e0b"/>
+    <text x="332" y="200" fill="#334155" font-weight="600">31,231</text>
+    <text x="400" y="200" fill="#64748b" font-size="12">3.93×</text>
 
     <!-- dsh -->
     <text x="36" y="242" font-weight="600" fill="#0f172a">dsh</text>
-    <rect x="150" y="227" width="344" height="22" rx="4" fill="#f97316"/>
-    <text x="506" y="242" fill="#334155" font-weight="600">66,978</text>
-    <text x="580" y="242" fill="#64748b" font-size="12">7.68×</text>
+    <rect x="150" y="227" width="308" height="22" rx="4" fill="#f97316"/>
+    <text x="470" y="242" fill="#334155" font-weight="600">56,573</text>
+    <text x="540" y="242" fill="#64748b" font-size="12">7.12×</text>
 
     <!-- codebuddy -->
     <text x="36" y="284" font-weight="600" fill="#0f172a">codebuddy</text>
     <rect x="150" y="269" width="560" height="22" rx="4" fill="#ef4444"/>
-    <text x="722" y="284" fill="#334155" font-weight="600">108,946</text>
-    <text x="796" y="284" fill="#64748b" font-size="12">12.49×</text>
+    <text x="722" y="284" fill="#334155" font-weight="600">102,893</text>
+    <text x="796" y="284" fill="#64748b" font-size="12">12.96×</text>
   </g>
 
   <line x1="36" y1="312" x2="884" y2="312" stroke="#e2e8f0" stroke-width="1"/>
-  <text x="36" y="336" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="11.5" fill="#64748b">Output tokens are comparable (7.5k–13.9k). The gap is harness input overhead × turns, not model verbosity.</text>
+  <text x="36" y="336" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Inter,sans-serif" font-size="11.5" fill="#64748b">Output tokens are comparable (8.0k–11.2k). The gap is harness input overhead × turns, not model verbosity.</text>
 </svg>

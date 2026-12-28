@@ -11,7 +11,7 @@ HarnessLedger is a reproducible, neutral token-efficiency benchmark for AI codin
 
 ![HarnessLedger results](docs/results.svg)
 
-> **TL;DR** — Across 6 tasks × 3 repeats (90 runs, 100% pass), output tokens were nearly identical (7.5k–13.9k per agent). The 12.5× spread in total tokens came almost entirely from **harness input overhead × request turns**: `zaif` starts with 978 input tokens and 1 tool; `codebuddy` starts with 22,969 and 23 tools.
+> **TL;DR** — Across 6 tasks × 3 repeats (90 runs, 100% pass), output tokens were nearly identical (8.0k–11.2k per agent). The 13× spread in total tokens came almost entirely from **harness input overhead × request turns**: `zaif` starts with 949 input tokens and 1 tool; `codebuddy` starts with 22,968 and 23 tools.
 
 ---
 
@@ -19,19 +19,19 @@ HarnessLedger is a reproducible, neutral token-efficiency benchmark for AI codin
 
 | Agent | Tokens / passed task | vs zaif | T0 fixed input | Tools (T0) | Cache hit | **Uncached input** | Median latency |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **pi** | **8,554** | **0.98×** | 1,496 | 4 | 94.8% | **7,556** | 2.18s |
-| **zaif** | **8,721** | 1.00× | **978** | **1** | 72.8% | 39,975 | 2.66s |
-| opencode | 32,146 | 3.69× | 6,924 | 6 | 97.3% | 15,139 | 3.52s |
-| dsh | 66,978 | 7.68× | 8,487 | 13 | 94.7% | 63,318 | 5.32s |
-| codebuddy | 108,946 | 12.49× | 22,969 | 23 | 96.5% | 67,731 | 5.94s |
+| **zaif** | **7,941** | **1.00×** | **949** | **1** | 73.9% | 34,911 | 3.31s |
+| pi | 9,249 | 1.16× | 1,482 | 4 | 93.2% | **10,816** | 2.86s |
+| opencode | 31,231 | 3.93× | 6,922 | 6 | 95.1% | 27,321 | 3.90s |
+| dsh | 56,573 | 7.12× | 8,485 | 13 | 93.5% | 65,118 | 6.09s |
+| codebuddy | 102,893 | 12.96× | 22,968 | 23 | 94.2% | 106,737 | 6.77s |
 
-*Measured on `Qwen4-35B-A3B` (local, `reasoning_effort=low`), 6 tasks × 3 repeats, 465 metered requests. Full data: [`docs/baseline/summary.json`](docs/baseline/summary.json), [`docs/baseline/detail.csv`](docs/baseline/detail.csv).*
+*Measured on `Qwen4-35B-A3B` (local, `reasoning_effort=low`), 6 tasks × 3 repeats, 447 metered requests, after zaif PRs #7/#8/#9. Full data: [`docs/baseline/summary.json`](docs/baseline/summary.json), [`docs/baseline/detail.csv`](docs/baseline/detail.csv); the pre-optimization run is archived in [`docs/baseline-initial/`](docs/baseline-initial/).*
 
 ### Three findings worth caring about
 
 1. **Harness overhead is a recurring tax, not a one-time cost.** System prompts and tool schemas are re-sent on every turn. A 23k-token preamble × 5 turns adds ~115k input tokens before the model writes a line of code.
-2. **Total tokens lie when cache hits are high.** Cache hit rates were 72.8%–97.3%. Looking at **uncached input** instead, `pi` is the most economical (7,556) because its prefix stays stable; `zaif` has the lowest cold-start cost but its self-managed transcript changes the prefix more often.
-3. **Minimalism has a real trade-off.** `zaif`'s single `bash -lc` tool wins on short, precise edits (T2: 5,099 vs `pi` 14,076), but needs more turns on multi-file refactors (T3: 20,984 vs `pi` 8,451). There is no free lunch — which is exactly why you should measure.
+2. **Total tokens lie when cache hits are high.** Cache hit rates were 73.9%–95.1%. Looking at **uncached input** instead, `pi` is the most economical (10,816) because its prefix stays stable; `zaif` has the lowest cold-start cost but its per-session paths and self-managed transcript change the prefix more often.
+3. **Minimalism has a real trade-off.** `zaif`'s single `bash -lc` tool wins on short, precise edits, but needs more turns on multi-file refactors. There is no free lunch — which is exactly why you should measure.
 
 ---
 
@@ -158,11 +158,11 @@ The fixture repo (`fixtures/repo`) is a tiny, self-contained Python package with
 export BENCH_MODEL=Qwen4-35B-A3B
 export BENCH_REASONING_EFFORT=low
 python3 proxy/metrics_proxy.py
-python3 runner/bench.py --run-id final --repeats 3 --timeout 240
-python3 report/analyze.py --run-id final
+python3 runner/bench.py --run-id post-opt --repeats 3 --timeout 240
+python3 report/analyze.py --run-id post-opt
 ```
 
-All 90 runs passed. `docs/baseline/` contains the archived `summary.json` and `detail.csv` from that run.
+All 90 runs passed. `docs/baseline/` contains the archived `summary.json` and `detail.csv` from that run; `docs/baseline-initial/` holds the pre-optimization baseline.
 
 ---
 
@@ -203,8 +203,8 @@ HarnessLedger/
 
 ## Roadmap
 
-- [ ] Long-session context decay and compaction behavior
-- [ ] Cross-session memory reuse (zaif persona / memory / life.log)
+- [x] Long-session context decay and compaction behavior — [negative result](docs/zaif-p1-ab.md)
+- [x] Cross-session memory reuse (zaif persona / memory / life.log) — [3.31× saving](docs/zaif-memory-ab.md)
 - [ ] Native-config comparison (each agent's own default model & pricing)
 - [ ] Anthropic-compatible upstream routing
 - [ ] More agents and multilingual tasks
@@ -214,6 +214,7 @@ HarnessLedger/
 - [Optimizing zaif with HarnessLedger](docs/zaif-ab.md) — removing the per-turn telemetry line from the transcript saved **21.9% tokens per passed task** ([zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)).
 - [Why we did not change zaif's default compaction](docs/zaif-p1-ab.md) — long-session and 40 KB-output stress tests show the compression threshold never triggers; a documented negative result with the new `runner/long_session.py`.
 - [Does zaif's cross-session memory save tokens?](docs/zaif-memory-ab.md) — facet-shared memory + command registry cut a new-session transfer from 7,486 to 2,262 tokens (**3.31×**) and improved convention adherence from 0/3 to 3/3.
+- [Prompt caching in zaif: one shipped fix, one rejected experiment](docs/zaif-cache-ab.md) — [PR #9](https://github.com/chy3xyz/zaif/pull/9) enables Anthropic `cache_control`; making the system prompt session-invariant hit the prefix cache (+13,248 cached tokens / 18 tasks) but increased total tokens **43–57%** via model behaviour drift, so it was rejected.
 
 ## Contributing
 
@@ -240,6 +241,6 @@ Issues and PRs are welcome — especially new agent adapters, task checkers, and
 
 **HarnessLedger** 是一个可复现、口径中立的 AI 编码智能体 Token 效率基准，对照 zaif、pi、opencode、dsh、codebuddy 五款工具。全部请求经同一个本地计量代理发出，以服务商返回的 `usage` 为唯一口径，避免各工具自报统计不一致。
 
-核心发现：同一本地模型、同一 6 个任务、3 次重复共 90 次运行全部通过；各工具输出 Token 接近，但总消耗相差最高 **12.49×**，差异几乎全部来自 **框架固定开销 × 请求轮数**。T0 空任务输入：zaif 978（1 个工具）、pi 1,496、opencode 6,924、dsh 8,487、codebuddy 22,969（23 个工具）。注意高缓存命中下应同时看「非缓存输入」：pi 最省（7,556），zaif 冷启动最低但长编辑轮次偏多。
+核心发现：同一本地模型、同一 6 个任务、3 次重复共 90 次运行全部通过；各工具输出 Token 接近，但总消耗相差最高 **12.96×**，差异几乎全部来自 **框架固定开销 × 请求轮数**。T0 空任务输入：zaif 949（1 个工具）、pi 1,482、opencode 6,922、dsh 8,485、codebuddy 22,968（23 个工具）。注意高缓存命中下应同时看「非缓存输入」：pi 最省（10,816），zaif 冷启动最低但长编辑轮次偏多。
 
 快速开始：`python3 scripts/doctor.py` → `python3 proxy/metrics_proxy.py` → `python3 runner/bench.py --run-id local --repeats 3` → `python3 report/analyze.py --run-id local`。

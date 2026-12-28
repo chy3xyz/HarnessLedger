@@ -8,7 +8,7 @@ HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效�
 
 ![结果对比](docs/results.svg)
 
-> **一句话结论** — 6 个任务 × 3 次重复（90 次运行、100% 通过），各工具输出 Token 接近（7.5k–13.9k），但总消耗相差 **12.49×**。差异几乎全部来自 **框架输入开销 × 请求轮数**：zaif 首轮只有 978 输入 Token、1 个工具；codebuddy 是 22,969、23 个工具。
+> **一句话结论** — 6 个任务 × 3 次重复（90 次运行、100% 通过），各工具输出 Token 接近（8.0k–11.2k），但总消耗相差 **12.96×**。差异几乎全部来自 **框架输入开销 × 请求轮数**：zaif 首轮只有 949 输入 Token、1 个工具；codebuddy 是 22,968、23 个工具。
 
 ---
 
@@ -16,19 +16,19 @@ HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效�
 
 | 工具 | Token/通过任务 | 相对 zaif | T0 固定输入 | T0 工具数 | 缓存命中 | **非缓存输入** | 耗时中位数 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **pi** | **8,554** | **0.98×** | 1,496 | 4 | 94.8% | **7,556** | 2.18s |
-| **zaif** | **8,721** | 1.00× | **978** | **1** | 72.8% | 39,975 | 2.66s |
-| opencode | 32,146 | 3.69× | 6,924 | 6 | 97.3% | 15,139 | 3.52s |
-| dsh | 66,978 | 7.68× | 8,487 | 13 | 94.7% | 63,318 | 5.32s |
-| codebuddy | 108,946 | 12.49× | 22,969 | 23 | 96.5% | 67,731 | 5.94s |
+| **zaif** | **7,941** | **1.00×** | **949** | **1** | 73.9% | 34,911 | 3.31s |
+| pi | 9,249 | 1.16× | 1,482 | 4 | 93.2% | **10,816** | 2.86s |
+| opencode | 31,231 | 3.93× | 6,922 | 6 | 95.1% | 27,321 | 3.90s |
+| dsh | 56,573 | 7.12× | 8,485 | 13 | 93.5% | 65,118 | 6.09s |
+| codebuddy | 102,893 | 12.96× | 22,968 | 23 | 94.2% | 106,737 | 6.77s |
 
-*测量环境：本地 `Qwen4-35B-A3B`（`reasoning_effort=low`），6 任务 × 3 重复，465 次计量请求。原始数据见 [`docs/baseline/summary.json`](docs/baseline/summary.json) 与 [`detail.csv`](docs/baseline/detail.csv)。*
+*测量环境：本地 `Qwen4-35B-A3B`（`reasoning_effort=low`），6 任务 × 3 重复，447 次计量请求（zaif PR #7/#8/#9 合并后）。原始数据见 [`docs/baseline/summary.json`](docs/baseline/summary.json) 与 [`detail.csv`](docs/baseline/detail.csv)；优化前基线归档于 [`docs/baseline-initial/`](docs/baseline-initial/)。*
 
 ### 三个值得关注的发现
 
 1. **框架开销是「每轮复付」的税，不是一次性成本。** System prompt 与工具 schema 每轮重发；23k 的输入前缀 × 5 轮 ≈ 115k 输入 Token，模型还没写代码就已经花掉了。
-2. **高缓存命中下，总 Token 会误导判断。** 缓存命中率 72.8%–97.3%。改看「非缓存输入」后，pi 最省（7,556），因为前缀最稳定；zaif 冷启动最低，但自管理 transcript 更容易改变前缀。
-3. **极简有真实代价。** zaif 的单 `bash -lc` 工具在短精确改动上最省（T2：5,099 vs pi 14,076），但在跨文件重构上轮次更多（T3：20,984 vs pi 8,451）。没有免费午餐，所以才需要实测。
+2. **高缓存命中下，总 Token 会误导判断。** 缓存命中率 73.9%–95.1%。改看「非缓存输入」后，pi 最省（10,816），因为前缀最稳定；zaif 冷启动最低，但会话路径与自管理 transcript 更容易改变前缀。
+3. **极简有真实代价。** zaif 的单 `bash -lc` 工具在短精确改动上最省，但在跨文件重构上轮次更多。没有免费午餐，所以才需要实测。
 
 ---
 
@@ -195,6 +195,7 @@ HarnessLedger/
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
 - [为什么我们没有改 zaif 的默认压缩策略](docs/zaif-p1-ab.md) — 长会话与 40KB 大输出压力测试显示压缩阈值根本未触发；附可复跑的 `runner/long_session.py`。
 - [zaif 的跨会话记忆真的省 Token 吗？](docs/zaif-memory-ab.md) — facet 共享记忆 + 命令注册表让新会话迁移任务从 7,486 降到 2,262 Token（**3.31×**），约定遵守率从 0/3 提升到 3/3。
+- [zaif 的 prompt caching：一个已合并，一个被否决](docs/zaif-cache-ab.md) — [PR #9](https://github.com/chy3xyz/zaif/pull/9) 启用 Anthropic `cache_control`；把系统提示改成跨会话不变后首轮多命中 13,248 Token，却因模型行为漂移使总 Token 上升 **43%–57%**，因此不提交。
 
 ## 贡献与许可
 
