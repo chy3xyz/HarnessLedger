@@ -209,6 +209,10 @@ HarnessLedger/
 - [ ] Anthropic-compatible upstream routing
 - [ ] More agents and multilingual tasks
 
+## Case studies
+
+- [Optimizing zaif with HarnessLedger](docs/zaif-ab.md) — removing the per-turn telemetry line from the transcript saved **21.9% tokens per passed task** ([zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)).
+
 ## Contributing
 
 Issues and PRs are welcome — especially new agent adapters, task checkers, and reproduction reports on different local models. See [CONTRIBUTING.md](CONTRIBUTING.md).

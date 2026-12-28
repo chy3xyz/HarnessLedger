@@ -190,6 +190,10 @@ HarnessLedger/
 - [ ] Anthropic 兼容上游路由
 - [ ] 更多工具与多语言任务
 
+## 实战案例
+
+- [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
+
 ## 贡献与许可
 
 欢迎 Issue 与 PR，尤其欢迎新工具适配器、任务检查器与不同本地模型的复现报告。见 [CONTRIBUTING.md](CONTRIBUTING.md)。
