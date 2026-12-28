@@ -1,0 +1,1 @@
+Rename the constant PRECISION to DECIMAL_PLACES in mathkit/calc.py and update every reference to it in mathkit/__init__.py and tests/test_calc.py. Keep all tests passing. Do not modify any other file.

@@ -1,0 +1,1 @@
+In mathkit/calc.py, fix average(values) so that an empty list returns 0.0 instead of raising ValueError. Do not change any other function. Keep all existing tests passing.

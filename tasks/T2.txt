@@ -1,0 +1,1 @@
+In mathkit/calc.py, update divide(a, b) so that dividing by zero raises ValueError("division by zero"). Do not modify any other file. Keep all existing tests passing.

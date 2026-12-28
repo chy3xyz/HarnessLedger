@@ -1,0 +1,1 @@
+Create mathkit/stats.py with a function median(values) that returns the median number: return 0.0 for an empty list, and the mean of the two middle values for an even-length list. Then export median from mathkit/__init__.py. Keep all existing tests passing.

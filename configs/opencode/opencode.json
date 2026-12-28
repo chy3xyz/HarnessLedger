@@ -1,0 +1,12 @@
+{
+  "model": "bench/Qwen4-35B-A3B",
+  "providers": {
+    "bench": {
+      "name": "bench",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {"apiKey": "local", "baseURL": "http://127.0.0.1:8787/v1"}
+    }
+  },
+  "mcp": {},
+  "plugins": []
+}

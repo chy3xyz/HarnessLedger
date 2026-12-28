@@ -1,0 +1,18 @@
+# Minimal DSH (DeepSeek Harness) profile for HarnessLedger.
+# Used when the host has no ~/.dsh/settings.yaml; the adapter rewrites
+# baseURL to BENCH_PROXY before every run.
+llm-pi-ai:
+  providers:
+    magpie:
+      displayName: HarnessLedger Bench
+      apiKeyEnv: BENCH_API_KEY
+      api: openai-completions
+      baseURL: http://127.0.0.1:8787/v1
+      models:
+        - id: qwen4-local/Qwen4-35B-A3B
+          name: Bench Model
+          contextWindow: 131072
+          input: [text]
+          reasoningEfforts:
+            "off": none
+            low: low

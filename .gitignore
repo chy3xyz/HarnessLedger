@@ -1,0 +1,14 @@
+# Runtime artifacts (can be large; never commit)
+state/
+results/
+bin/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+.vscode/
+.idea/
+
+# Generated per-run reports (published baseline lives in docs/baseline/)
+report/*
+!report/analyze.py
