@@ -35,6 +35,22 @@ HarnessLedger is a reproducible, neutral token-efficiency benchmark for AI codin
 2. **Total tokens lie when cache hits are high — discount cached reads.** Cache hit rates were 81.0%–95.2%. `pi` has the lowest uncached input (8,806), while `zaif` is close behind (13,092, down from 27,944 before PR #12). Once cached reads are discounted (`effective_cost_01 = uncached + 0.1×cached + output`, illustrative), `zaif` ranks first (23,825), `pi` is 1.21× (28,941), and `codebuddy` drops from a 26.66× raw-token ratio to **12.62×** (`effective_vs_min_01`). `pi`'s uncached lead and `zaif`'s effective-cost lead are consistent with the crossed pre/post PR #12 A/B (−20% to −31% effective cost, [study](docs/zaif-cost-ab.md)).
 3. **Compare within a run, not across runs.** Between the previous seven-tool run and this one, `codebuddy` moved from 105,490 to 109,648 tokens / passed task (uncached 66,269 → 103,276) with no harness change; `zaif` moved from 4,408 to 4,112 with PR #12 plus path variance. Deterministic checks on `zaif`: redundant `cd /abs` stayed at 0, and in T3's `sed -i` attempts a same-command `grep` exposed BSD `\b` non-matches so the model self-corrected on the next turn (18/18 pass). Conclusions should rely on same-run rankings and crossed A/Bs, not cross-run absolutes.
 
+### Does the ranking hold on multi-file engineering tasks?
+
+On the opt-in T6–T8 pack (9 runs per tool; [full study and archives](docs/engineering-tasks.md)), the answer is **partly**:
+
+| Agent | T6–T8 pass | Tokens / passed task | Effective cost α=0.1 | Uncached / request |
+|---|---:|---:|---:|---:|
+| zaif | 9/9 | **14,125** | 47,808 (1.09× pi) | 715 |
+| pi | 9/9 | 22,540 | **43,707 (lowest)** | **259** |
+| Claude Code | 9/9 | 24,411 | 54,959 | 379 |
+| Codex | 9/9 | 45,202 | 68,961 | 372 |
+| opencode | 9/9 | 73,757 | 102,555 | 328 |
+| dsh | **8/9** | 191,480 | 229,069 | 486 |
+| codebuddy | 9/9 | 228,650 | 280,946 | 791 |
+
+- Cache-weighted effective-cost leadership moves to **pi** (43,707 vs zaif 47,808), because pi adds far fewer uncached tokens per request (259 vs zaif's 715) even though zaif makes fewer turns (44 vs 63 requests).
+- On the T6 cross-file rename, Claude Code (median 9,097 tokens) and pi (9,340) beat bash-only zaif (14,567) by ~35% and run faster — dedicated tools pay off on matching tasks. Large-prefix tools (codebuddy, dsh) stay 13–16× zaif in raw tokens.
 ---
 
 ## Why another benchmark?
@@ -138,8 +154,18 @@ python3 runner/bench.py --run-id qwen32b --tools zaif,pi --repeats 3
 | T3 | Cross-file refactor | Rename a constant and sync all references | Unit tests + no out-of-scope edits |
 | T4 | Debugging | Fix a planted bug in the fixture repo | Hidden regression tests |
 | T5 | New feature | Add a small CLI subcommand to a spec | Behavior tests + file whitelist |
+| T6 *(opt-in)* | Multi-file rename | Rename symbol incl. `__all__` and `getattr` strings | Hidden behaviour + zero leftover string + scope |
+| T7 *(opt-in)* | Cross-module bug fix | Fix tax base, free-shipping threshold and coupon cap | 5 exact quote vectors + tests + `shopkit/` scope |
+| T8 *(opt-in)* | Multi-file feature | Add `refunded` status across 5 modules | Transitions, revenue exclusion, labels + tests |
 
-The fixture repo (`fixtures/repo`) is a tiny, self-contained Python package with `unittest` tests. Before every cell, the runner copies it into a clean directory and initializes a fresh `git` repo so no state leaks between agents.
+The fixture repo (`fixtures/repo`) is a tiny, self-contained Python package with `unittest` tests. Before every cell, the runner copies it into a clean directory and initializes a fresh `git` repo so no state leaks between agents. Default runs execute **T0–T5 only**.
+
+T6–T8 use an **opt-in 13-module `shopkit` package** overlaid from `fixtures/tasks/<TASK>/` (T0–T5 snapshots are untouched). Run them with:
+
+```bash
+python3 runner/bench.py --run-id eng --tasks T0,T6,T7,T8 --repeats 3
+BENCH_TASKS=T0,T6,T7,T8 python3 report/analyze.py --run-id eng
+```
 
 ---
 
@@ -176,7 +202,7 @@ All 126 runs passed (this baseline used zaif `98cdf65` with PR #12 merged). `doc
 
 **Add an agent:** create `adapters/<name>_adapter.py` that imports `parse_args, base_env, execute, prompt_of` from `common.py`, writes any isolated config under `args.state`, and calls `execute(cmd, env, args.workdir, args.out, args.timeout)`. Register it in `TOOLS` in `runner/bench.py` and `report/analyze.py`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Add a task:** drop `tasks/T6.txt` with the prompt and extend `tasks/verify.py` with a deterministic checker. No runner changes needed — `TASKS` in `runner/bench.py` picks it up.
+**Add a task:** drop `tasks/Tn.txt` with the prompt and add a deterministic checker in `tasks/verify.py` (pass `--tasks Tn` to select it; default list is `TASKS` in `runner/bench.py`). For larger repositories, add a fixture overlay at `fixtures/tasks/Tn/` and extend `scripts/test_verifiers.py` with passing reference fixes and failing negative cases — CI runs it on every push.
 
 ---
 
@@ -220,6 +246,8 @@ HarnessLedger/
 
 ## Case studies
 
+- [Multi-file engineering tasks T6–T8: when do dedicated tools pay off?](docs/engineering-tasks.md) — 13-module `shopkit` overlays; `pi` leads effective cost α=0.1 and Claude Code/pi beat bash-only zaif on cross-file rename T6, while `dsh` drops to 8/9 pass.
+- [Tool-side BSD `sed` hint: prompt advice vs deterministic feedback](docs/zaif-sed-hint-ab.md) — [PR #13](https://github.com/chy3xyz/zaif/pull/13) (merged) warns only on macOS `sed`+`\b` inside bash output: 19/19 deterministic trigger, T3 bash calls −13.4% and effective cost −24.9% at unchanged 19/19 pass.
 - [Why codebuddy costs 23.9×: tool-schema and memory-injection A/B](docs/codebuddy-tool-ab.md) — 23 tool schemas account for 16,528 of 22,719 fixed tokens; cutting to 4 tools saves 58.7% at 18/18 pass, and stripping the workdir-dependent memory reminder cuts uncached input by 71.2%.
 - [Adding Claude Code and Codex CLI: protocol bridges and fairness bounds](docs/protocol-bridges.md) — how two native protocols (Anthropic Messages, OpenAI Responses) are translated into one upstream accounting without mocking agent behavior.
 - [Optimizing zaif with HarnessLedger](docs/zaif-ab.md) — removing the per-turn telemetry line from the transcript saved **21.9% tokens per passed task** ([zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)).

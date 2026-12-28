@@ -1,0 +1,10 @@
+Add a new order status `refunded` to the `shopkit` package. Keep existing statuses and behaviour working.
+
+Requirements:
+- `shopkit.models.STATUSES` includes `"refunded"`.
+- `orders.transition(order, "refunded")` is allowed from `"paid"` only (NOT from `"pending"`, `"shipped"`, or `"cancelled"`). From `"refunded"`, no further transition is allowed (all raise ValueError).
+- `validators.validate_order` accepts an order whose status is `"refunded"` (update `STATUS_CODES` consistently).
+- `reports.summarize(orders)` counts `"refunded"` orders under `result["by_status"]["refunded"]` and does NOT include their totals in `"revenue"`.
+- `cli.build_summary_line(order)` includes the label `REFUNDED` for a refunded order.
+
+You may edit files inside `shopkit/` and `tests/`; do not modify `mathkit/`. Keep all existing tests passing.

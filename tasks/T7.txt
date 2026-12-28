@@ -1,0 +1,8 @@
+Fix three pricing bugs affecting discounted orders in `shopkit`. Read the relevant modules before editing.
+
+Expected behaviour (all amounts rounded to 2 decimals):
+1. In `orders.quote(order, shipping_method=...)`, tax must be charged on the amount AFTER discount (`subtotal - discount`), not on the pre-discount subtotal.
+2. In `orders.quote`, the free standard shipping threshold (`config.FREE_SHIPPING_THRESHOLD`, 50.0) must be evaluated against the amount AFTER discount, not before discount.
+3. In `discounts.discount_amount(order)`, a fixed-amount coupon (such as `SAVE5`, worth 5.0) must never discount more than the order subtotal (e.g. an order of subtotal 3.0 with `SAVE5` gets a discount of 3.0, not 5.0). Percentage coupon rules stay unchanged.
+
+You may edit only files inside `shopkit/`. Do not modify tests or `mathkit/`. Keep all existing tests passing.

@@ -65,6 +65,10 @@ def verify(task, repo, stdout_path):
         ok, log = py_eval(repo, "from mathkit import median\nassert median([])==0.0\nassert median([3,1,2])==2\nassert median([1,2,3,4])==2.5\n")
         return ok and tests_ok, f"hidden={ok}; tests={tests_ok}; changed={changed}; {log} {tests_log}"
 
+    if task in ("T6", "T7", "T8"):
+        from verify_engineering import verify_eng
+        return verify_eng(task, repo, changed, tests_ok, tests_log)
+
     return False, "unknown task"
 
 

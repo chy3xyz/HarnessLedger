@@ -32,6 +32,22 @@ HarnessLedger 是一个可复现、口径中立的 AI 编码智能体 Token 效�
 2. **高缓存命中下要看有效成本，而非全额 Token。** 缓存命中率 81.0%–95.2%。非缓存输入 pi 最低（8,806），zaif 次之（13,092，较 PR #12 前的 27,944 大幅下降）。按 `有效成本 = 非缓存输入 + 0.1×缓存命中 + 输出`（示意系数）折算后，zaif 第一（23,825）、pi 为其 1.21×（28,941），codebuddy 从全额口径的 26.66× 降为相对最优有效成本的 **12.62×**。这一结果与 PR #12 前后交叉 A/B（有效成本 −20%～−31%，[研究](docs/zaif-cost-ab.md)）方向一致。
 3. **要做同轮横向比较，不要跨轮比绝对值。** 上一轮七工具到本轮之间，codebuddy 无代码改动也从 105,490 变到 109,648（非缓存 66,269 → 103,276）；zaif 的 4,408 → 4,112 同时包含 PR #12 改动与路径方差。确定性指标上 zaif 冗余 `cd /abs` 仍为 0；T3 中出现的 `\b` 写法 `sed -i` 被同一命令内的 `grep` 当场检出未生效，模型下一轮自行改用普通替换/ Python 修复，18/18 通过。
 
+### 排名在多文件工程任务上还成立吗？
+
+在可选任务包 T6–T8 上（每工具 9 次，[完整研究与原始数据](docs/engineering-tasks.md)），答案是**部分变化**：
+
+| 工具 | T6–T8 通过率 | Token/通过任务 | 有效成本 α=0.1 | 每请求非缓存输入 |
+|---|---:|---:|---:|---:|
+| zaif | 9/9 | **14,125** | 47,808（pi 的 1.09×） | 715 |
+| pi | 9/9 | 22,540 | **43,707（最低）** | **259** |
+| Claude Code | 9/9 | 24,411 | 54,959 | 379 |
+| Codex | 9/9 | 45,202 | 68,961 | 372 |
+| opencode | 9/9 | 73,757 | 102,555 | 328 |
+| dsh | **8/9** | 191,480 | 229,069 | 486 |
+| codebuddy | 9/9 | 228,650 | 280,946 | 791 |
+
+- 缓存折算有效成本第一变为 **pi**（43,707 vs zaif 47,808）：pi 虽轮数更多（63 vs zaif 44 次请求），但每请求新增非缓存输入仅 259（zaif 715）。
+- 在跨文件重命名 T6 上，Claude Code（中位 9,097）与 pi（9,340）比纯 bash 的 zaif（14,567）少用约 35% Token 且更快——工具匹配任务形态时专用工具确实有收益。大前缀工具（codebuddy、dsh）总 Token 仍为 zaif 的 13–16 倍。
 ---
 
 ## 为什么做这个基准
@@ -123,8 +139,18 @@ python3 report/analyze.py --run-id local
 | T3 | 跨文件重构 | 重命名常量并同步所有引用 | 单元测试 + 禁止越界改动 |
 | T4 | 排障 | 修复预置 bug | 隐藏回归测试 |
 | T5 | 新功能 | 按 spec 新增 CLI 子命令 | 行为测试 + 文件白名单 |
+| T6（可选） | 多文件重命名 | 重命名含 `__all__` 与 `getattr` 字符串引用 | 隐藏行为 + 零残留字符串 + diff 范围 |
+| T7（可选） | 跨模块排障 | 修复税基、免邮门槛与优惠券上限三处耦合 bug | 5 组精确报价断言 + 仅改 `shopkit/` |
+| T8（可选） | 跨文件新特性 | 在 5 个模块中新增 `refunded` 状态 | 状态迁移、营收排除、标签与单测 |
 
-基准仓库 `fixtures/repo` 是一个自带 `unittest` 的极简 Python 包。每个用例开始前都会复制到干净目录并初始化新 git 仓库，杜绝状态泄漏。
+基准仓库 `fixtures/repo` 是一个自带 `unittest` 的极简 Python 包。每个用例开始前都会复制到干净目录并初始化新 git 仓库，杜绝状态泄漏。默认运行只跑 **T0–T5**。
+
+T6–T8 通过 `fixtures/tasks/<TASK>/` **overlay 叠加**一个 13 模块的 `shopkit` 包（不改 T0–T5 快照）。运行方式：
+
+```bash
+python3 runner/bench.py --run-id eng --tasks T0,T6,T7,T8 --repeats 3
+BENCH_TASKS=T0,T6,T7,T8 python3 report/analyze.py --run-id eng
+```
 
 ---
 
@@ -158,7 +184,7 @@ python3 report/analyze.py --run-id seven-tools
 ## 扩展方式
 
 - **新增工具**：在 `adapters/` 下新建 `<name>_adapter.py`，复用 `common.py` 的 `parse_args / base_env / execute / prompt_of`，把隔离配置写到 `args.state`，再在 `runner/bench.py` 与 `report/analyze.py` 的 `TOOLS` 中注册。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-- **新增任务**：放 `tasks/T6.txt`，在 `tasks/verify.py` 加确定性检查器；runner 会自动发现。
+- **新增任务**：放 `tasks/Tn.txt`，在 `tasks/verify.py` 加确定性检查器，并用 `--tasks Tn` 运行（默认清单为 `bench.py` 中的 `TASKS`）。大仓库任务可放 `fixtures/tasks/Tn/` overlay；新增验收需在 `scripts/test_verifiers.py` 补参考解正例与失败反例（CI 每次推送都会跑）。
 
 ---
 
@@ -199,6 +225,8 @@ HarnessLedger/
 
 ## 实战案例
 
+- [多文件工程任务 T6–T8：专用工具何时回本？](docs/engineering-tasks.md) — 13 模块 `shopkit` overlay；有效成本第一变为 pi，跨文件重命名 T6 上 Claude Code/pi 比 zaif 省约 35% Token，dsh 通过率降至 8/9。
+- [从提示词建议到工具侧确定性回执：BSD `sed` 提示](docs/zaif-sed-hint-ab.md) — [PR #13](https://github.com/chy3xyz/zaif/pull/13)（已合并）仅在 macOS `sed`+`\b` 时在工具结果中追加提示：19/19 触发，T3 bash 次数 −13.4%、有效成本 −24.9%，通过率维持 19/19。
 - [codebuddy 为何高达 23.9×：工具定义与记忆注入 A/B 拆解](docs/codebuddy-tool-ab.md) — 23 个工具 schema 占固定开销 16,528 / 22,719 Token（72.8%）；裁到 4 个工具总消耗 −58.7% 且 18/18 通过，剥离含路径的记忆提醒后非缓存输入 −71.2%。
 - [纳入 Claude Code 与 Codex CLI：协议桥与公平性边界](docs/protocol-bridges.md) — 两种原生协议如何转译到同一上游记账口径，且不模拟智能体行为。
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。

@@ -1,0 +1,7 @@
+Refactor the shipping fee function name from `compute_shipping_fee` to `shipping_fee` across this repository's `shopkit` package.
+
+- Rename the function definition in `shopkit/shipping.py` (and its `__all__` entry) to `shipping_fee`.
+- Update every import, call site, module-attribute access, and string-based lookup (such as `getattr`) in `shopkit/` and `tests/`.
+- After your changes, the exact string `compute_shipping_fee` must not appear anywhere in any `.py` file under `shopkit/` or `tests/`.
+- Keep the function's behaviour and signature unchanged, and keep all tests passing.
+- Do not modify `mathkit/` or any files outside `shopkit/` and `tests/`.

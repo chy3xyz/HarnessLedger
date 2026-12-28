@@ -67,6 +67,9 @@ def main():
                 if work.exists():
                     shutil.rmtree(work)
                 shutil.copytree(fixture, work, ignore=shutil.ignore_patterns(".git"))
+                overlay = ROOT / "fixtures" / "tasks" / task
+                if overlay.is_dir():
+                    shutil.copytree(overlay, work, dirs_exist_ok=True)
                 subprocess.run(["git", "init", "-q"], cwd=work, check=True)
                 subprocess.run(["git", "config", "user.email", "bench@local"], cwd=work, check=True)
                 subprocess.run(["git", "config", "user.name", "bench"], cwd=work, check=True)

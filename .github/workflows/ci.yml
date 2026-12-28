@@ -17,3 +17,5 @@ jobs:
       - name: Verify baseline data is well-formed
         run: |
           python3 -c "import json; d=json.load(open('docs/baseline/summary.json')); assert len(d)==7; print('baseline ok:', list(d))"
+      - name: Verify task verifiers (positive and negative fixtures)
+        run: python3 scripts/test_verifiers.py
