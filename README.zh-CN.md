@@ -204,7 +204,8 @@ HarnessLedger/
 - [用 HarnessLedger 优化 zaif](docs/zaif-ab.md) — 将每轮遥测行移出 transcript 后，每通过任务 Token 下降 **21.9%**（[zaif PR #7](https://github.com/chy3xyz/zaif/pull/7)）。
 - [为什么我们没有改 zaif 的默认压缩策略](docs/zaif-p1-ab.md) — 长会话与 40KB 大输出压力测试显示压缩阈值根本未触发；附可复跑的 `runner/long_session.py`。
 - [zaif 的跨会话记忆真的省 Token 吗？](docs/zaif-memory-ab.md) — facet 共享记忆 + 命令注册表让新会话迁移任务从 7,486 降到 2,262 Token（**3.31×**），约定遵守率从 0/3 提升到 3/3。
-- [zaif 的 prompt caching：一个已合并，一个被否决](docs/zaif-cache-ab.md) — [PR #9](https://github.com/chy3xyz/zaif/pull/9) 启用 Anthropic `cache_control`；把系统提示改成跨会话不变后首轮多命中 13,248 Token，却因模型行为漂移使总 Token 上升 **43%–57%**，因此不提交。
+- [zaif 的 prompt caching：一个已合并，一个被否决](docs/zaif-cache-ab.md) — [PR #9](https://github.com/chy3xyz/zaif/pull/9) 启用 Anthropic `cache_control`；把会话路径移入**用户消息**使系统提示跨会话不变，首轮多命中 13,248 Token，却因模型行为漂移使总 Token 上升 **43%–57%**，因此不提交。
+- [zaif 有效成本降 20%：路径改走环境变量](docs/zaif-cost-ab.md) — [PR #12](https://github.com/chy3xyz/zaif/pull/12) 改用 bash 环境变量 `ZAIF_TRANSCRIPT` / `ZAIF_MEMORY_DIR`，并冻结注册表计数与 bash 退出标记；10 组交叉 A/B 共 180 次运行全通过，有效成本 α=0.1 降 **20.1%**（最终 ABA 降 30.6%）。
 - [让 zaif 的 shell 契约明确化](docs/zaif-cwd-ab.md) — [PR #10](https://github.com/chy3xyz/zaif/pull/10) 消除了 100% 冗余 `cd /abs/workdir` 前缀（77/118 → 0/118）；交叉 A/B 显示 −31.2%，但独立全量复测表明确定性收益更小，其余是模型方差。
 - [消除 BSD `sed` 静默失败](docs/zaif-edit-ab.md) — [PR #11](https://github.com/chy3xyz/zaif/pull/11) 增加一句可移植性提示；`sed -i` 归零，独立 90/90 复测中 zaif 下降 **17.4%**（8,502 → 7,023 Token/通过任务）。
 
